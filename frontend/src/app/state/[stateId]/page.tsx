@@ -49,8 +49,10 @@ export default function StateExplorerPage() {
       <div className="mt-3 flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#e5e2dc]">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-[#b45309]">State Exploration</p>
-          <h1 className="mt-1 editorial-headline text-3xl sm:text-4xl font-semibold text-[#111827] capitalize">
-            {String(params.stateId).replace(/-/g, " ")}
+          <h1 className="mt-1 editorial-headline text-3xl sm:text-4xl font-semibold text-[#111827]">
+            {String(params.stateId)
+              .replace(/-/g, " ")
+              .replace(/\b\w/g, (ch) => ch.toUpperCase())}
           </h1>
         </div>
         <div className="relative w-full md:w-72">

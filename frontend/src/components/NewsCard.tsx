@@ -132,16 +132,16 @@ export function NewsCard({
       </div>
 
       {/* Footer: Attribution, Verification, Actions */}
-      <div className="mt-5 pt-3.5 border-t border-[#efede8] flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="mt-5 pt-3.5 border-t border-[#efede8] space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <VerificationBadge status={article.verification_status} lang={lang} />
           <span className="inline-flex items-center gap-1 text-xs text-[#6b7280]">
-            {article.content_kind === "gov_notice" && <FileCheck2 className="h-3.5 w-3.5 text-[#1e3a5f]" />}
-            {article.publisher_name}
+            {article.content_kind === "gov_notice" && <FileCheck2 className="h-3.5 w-3.5 text-[#1e3a5f] shrink-0" />}
+            <span className="truncate max-w-[240px]">{article.publisher_name}</span>
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-end gap-2">
           {user && (
             <button
               type="button"

@@ -99,13 +99,15 @@ export default function DistrictPage() {
           <div className="mt-3 flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#e5e2dc]">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-[#b45309]">
-                Canonical District • LGD {district.lgd_code}
+                {lang === "te" ? `అధికారిక జిల్లా • LGD ${district.lgd_code}` : `Canonical District • LGD ${district.lgd_code}`}
               </p>
               <h1 className="mt-1 editorial-headline text-3xl sm:text-4xl font-semibold text-[#111827]">
                 {lang === "te" ? district.name_te || district.name : district.name}
               </h1>
               <p className="mt-1 text-sm text-[#4b5563]">
-                {subdistricts.length} mandals/subdistricts indexed • {articles.length} published items shown
+                {lang === "te"
+                  ? `${subdistricts.length} మండలాలు • ${articles.length} ప్రచురిత వార్తలు`
+                  : `${subdistricts.length} mandals/subdistricts indexed • ${articles.length} published items shown`}
               </p>
             </div>
 
@@ -115,7 +117,7 @@ export default function DistrictPage() {
                 className="inline-flex items-center gap-1.5 rounded-md border border-[#d6d2c9] bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-[#f3f1ec]"
               >
                 <BookOpenCheck className="h-4 w-4 text-[#1e3a5f]" />
-                5-Min Briefing
+                {lang === "te" ? "5-ని. సంక్షిప్తం" : "5-Min Briefing"}
               </Link>
               {user && (
                 <button
@@ -129,7 +131,7 @@ export default function DistrictPage() {
                   }`}
                 >
                   {isFollowed ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                  {isFollowed ? "Following" : "Follow District"}
+                  {isFollowed ? (lang === "te" ? "అనుసరిస్తున్నారు" : "Following") : lang === "te" ? "జిల్లాను అనుసరించండి" : "Follow District"}
                 </button>
               )}
             </div>
@@ -140,7 +142,9 @@ export default function DistrictPage() {
             <section className="mt-6 rounded-lg border border-[#e5e2dc] bg-white p-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-[#4b5563]">
-                  Explore Mandals &amp; Towns (Searchable LGD Selector)
+                  {lang === "te"
+                    ? "మండలాలు & పట్టణాలను అన్వేషించండి (LGD శోధన)"
+                    : "Explore Mandals & Towns (Searchable LGD Selector)"}
                 </h2>
                 <div className="relative w-full sm:w-64">
                   <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-[#6b7280]" />
@@ -148,7 +152,7 @@ export default function DistrictPage() {
                     type="search"
                     value={mandalQuery}
                     onChange={(e) => setMandalQuery(e.target.value)}
-                    placeholder="Filter mandals..."
+                    placeholder={lang === "te" ? "మండలాలను ఫిల్టర్ చేయండి..." : "Filter mandals..."}
                     className="w-full rounded-md border border-[#d6d2c9] pl-8 pr-2.5 py-1.5 text-xs focus:border-[#1e3a5f] focus:outline-none"
                   />
                 </div>
@@ -163,7 +167,7 @@ export default function DistrictPage() {
                       : "border-[#d6d2c9] bg-[#faf9f6] text-[#374151]"
                   }`}
                 >
-                  All {district.name}
+                  {lang === "te" ? `అన్నీ (${district.name_te || district.name})` : `All ${district.name}`}
                 </button>
                 {filteredMandals.map((m) => (
                   <button
