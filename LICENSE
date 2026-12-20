@@ -1,0 +1,23 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 [Your Name / Legal Entity Name]. All rights reserved.
+
+This license governs ONLY the original source code, architecture, documentation,
+and original UI/design assets authored specifically for this project ("the Software").
+
+Third-party open-source libraries, AI models, geographical datasets, map tiles,
+news headlines, metadata, and external publisher content referenced or consumed
+by the Software remain the property of their respective owners and are governed
+by their own applicable licenses and terms. See THIRD_PARTY_NOTICES.md and
+docs/data-sources-and-licensing.md.
+
+Permission is NOT granted to copy, modify, merge, publish, distribute, sublicense,
+sell, or create derivative works of the Software, in whole or in part, without
+prior written permission from the copyright holder.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

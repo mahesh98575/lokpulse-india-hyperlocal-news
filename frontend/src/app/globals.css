@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme inline {
+  --color-paper: #faf9f6;
+  --color-surface: #ffffff;
+  --color-ink: #111827;
+  --color-ink-muted: #4b5563;
+  --color-rule: #e5e2dc;
+  --color-brand: #1e3a5f;
+  --color-brand-hover: #152b47;
+  --color-accent: #b45309;
+  --color-accent-soft: #fef3c7;
+  --font-sans: var(--font-inter), "Inter", "Noto Sans Telugu", system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), "Source Serif 4", "Noto Sans Telugu", Georgia, serif;
+}
+
+html,
+body {
+  background-color: #faf9f6;
+  color: #111827;
+  overflow-x: hidden;
+}
+
+body {
+  font-feature-settings: "kern" 1, "liga" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+.editorial-headline {
+  font-family: var(--font-serif);
+  letter-spacing: -0.015em;
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 1;
+}
