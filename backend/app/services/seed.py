@@ -688,7 +688,7 @@ def seed_demo_content(db: Session, locs: dict[str, Location], sources: dict[str,
                     source_url=item["url"],
                     stance="contradicts" if c_status == "disputed" else "supports",
                     excerpt=note,
-                    is_official=1 if item["verification_status"] == "officially_confirmed" else 0,
+                    is_official=item["verification_status"] == "officially_confirmed",
                 )
             )
 

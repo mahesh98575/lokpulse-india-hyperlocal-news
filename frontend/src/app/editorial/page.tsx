@@ -5,11 +5,23 @@ import { useEffect, useState } from "react";
 import { Shield, RefreshCw, CheckCircle, XCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import type { ArticleCard, NewsSource } from "@/lib/types";
+import type { ArticleCard, LocalIssue, NewsSource } from "@/lib/types";
+
+interface AuditEntry {
+  id: number;
+  article_id: number;
+  decision: string;
+  rationale: string;
+  previous_status: string | null;
+  new_status: string;
+  created_at: string;
+}
 
 export default function EditorialDashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const [queue, setQueue] = useState<ArticleCard[]>([]);
+  const [pendingIssues, setPendingIssues] = useState<LocalIssue[]>([]);
+  const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
   const [sources, setSources] = useState<NewsSource[]>([]);
   const [providers, setProviders] = useState<Record<string, { provider: string; configured: boolean; detail: string }>>({});
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -20,6 +32,8 @@ export default function EditorialDashboardPage() {
   const loadData = () => {
     if (!isEditor) return;
     apiFetch<ArticleCard[]>("/editorial/queue", { auth: true }).then(setQueue).catch(() => {});
+    apiFetch<LocalIssue[]>("/issues/pending", { auth: true }).then(setPendingIssues).catch(() => {});
+    apiFetch<AuditEntry[]>("/editorial/audit-log", { auth: true }).then(setAuditLog).catch(() => {});
     apiFetch<NewsSource[]>("/sources").then(setSources).catch(() => {});
     apiFetch<Record<string, { provider: string; configured: boolean; detail: string }>>("/editorial/providers", { auth: true })
       .then(setProviders)
@@ -40,6 +54,15 @@ export default function EditorialDashboardPage() {
       }),
     });
     setStatusMsg(`Decision '${decision}' recorded for article #${articleId}.`);
+    loadData();
+  };
+
+  const moderateIssue = async (issueId: number, newStatus: "open" | "rejected") => {
+    await apiFetch(`/issues/${issueId}/moderate?new_status=${newStatus}`, {
+      method: "POST",
+      auth: true,
+    });
+    setStatusMsg(`Civic issue #${issueId} marked as '${newStatus}'.`);
     loadData();
   };
 
@@ -166,6 +189,68 @@ export default function EditorialDashboardPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* Pending Civic Issues Moderation Queue */}
+      <section className="mt-10">
+        <h2 className="editorial-headline text-2xl font-semibold text-[#111827]">
+          Pending Civic Issues ({pendingIssues.length})
+        </h2>
+        <p className="text-xs text-[#6b7280] mt-1">Resident submissions awaiting moderation before public visibility.</p>
+        {pendingIssues.length === 0 ? (
+          <p className="mt-4 rounded-lg border border-[#e5e2dc] bg-white p-5 text-sm text-[#4b5563]">No pending civic reports.</p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {pendingIssues.map((iss) => (
+              <div key={iss.id} className="rounded-lg border border-[#e5e2dc] bg-white p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div>
+                  <span className="text-[11px] font-semibold uppercase text-[#b45309]">{iss.category} • {iss.location_name}</span>
+                  <h3 className="text-sm font-semibold text-[#111827]">{iss.title}</h3>
+                  <p className="text-xs text-[#4b5563]">{iss.description}</p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <button type="button" onClick={() => moderateIssue(iss.id, "open")} className="rounded-md bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
+                    Approve
+                  </button>
+                  <button type="button" onClick={() => moderateIssue(iss.id, "rejected")} className="rounded-md border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100">
+                    Reject
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Editorial Audit Log */}
+      <section className="mt-10">
+        <h2 className="editorial-headline text-2xl font-semibold text-[#111827]">Editorial Audit Log ({auditLog.length})</h2>
+        {auditLog.length === 0 ? (
+          <p className="mt-4 text-sm text-[#4b5563]">No audit events recorded yet.</p>
+        ) : (
+          <div className="mt-4 overflow-x-auto rounded-lg border border-[#e5e2dc] bg-white">
+            <table className="min-w-full divide-y divide-[#efede8] text-xs">
+              <thead className="bg-[#f8f7f3] uppercase text-[#6b7280]">
+                <tr>
+                  <th className="px-4 py-2.5 text-left">Article</th>
+                  <th className="px-4 py-2.5 text-left">Transition</th>
+                  <th className="px-4 py-2.5 text-left">Rationale</th>
+                  <th className="px-4 py-2.5 text-left">Timestamp</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#efede8]">
+                {auditLog.map((entry) => (
+                  <tr key={entry.id}>
+                    <td className="px-4 py-2.5 font-medium">#{entry.article_id}</td>
+                    <td className="px-4 py-2.5">{entry.previous_status || "—"} → <strong>{entry.new_status}</strong></td>
+                    <td className="px-4 py-2.5 text-[#4b5563]">{entry.rationale}</td>
+                    <td className="px-4 py-2.5 text-[#6b7280]">{new Date(entry.created_at).toLocaleString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       {/* AI Provider Statuses */}

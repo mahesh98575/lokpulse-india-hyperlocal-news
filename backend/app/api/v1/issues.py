@@ -45,6 +45,64 @@ def list_issues(
     ]
 
 
+@router.get("/pending", response_model=list[LocalIssueOut])
+def list_pending_issues(
+    editor: User = Depends(require_editor),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(LocalIssue)
+        .options(joinedload(LocalIssue.location))
+        .filter(LocalIssue.status == "pending_moderation")
+        .order_by(LocalIssue.created_at.desc())
+        .all()
+    )
+    return [
+        LocalIssueOut(
+            id=r.id,
+            location_id=r.location_id,
+            location_name=r.location.name if r.location else None,
+            location_name_te=r.location.name_te if r.location else None,
+            category=r.category,
+            title=r.title,
+            description=r.description,
+            status=r.status,
+            is_demo=r.is_demo,
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]
+
+
+@router.get("/mine", response_model=list[LocalIssueOut])
+def list_my_issues(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    rows = (
+        db.query(LocalIssue)
+        .options(joinedload(LocalIssue.location))
+        .filter(LocalIssue.reporter_id == current_user.id)
+        .order_by(LocalIssue.created_at.desc())
+        .all()
+    )
+    return [
+        LocalIssueOut(
+            id=r.id,
+            location_id=r.location_id,
+            location_name=r.location.name if r.location else None,
+            location_name_te=r.location.name_te if r.location else None,
+            category=r.category,
+            title=r.title,
+            description=r.description,
+            status=r.status,
+            is_demo=r.is_demo,
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]
+
+
 @router.post("", response_model=LocalIssueOut, status_code=status.HTTP_201_CREATED)
 def submit_issue(
     payload: LocalIssueCreate,

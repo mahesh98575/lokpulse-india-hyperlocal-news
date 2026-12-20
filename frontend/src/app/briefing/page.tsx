@@ -6,7 +6,7 @@ import { Volume2, FileCheck2, Calendar } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
-import type { DailyBriefing } from "@/lib/types";
+import type { DailyBriefing, LocationDetail } from "@/lib/types";
 import { NewsCard } from "@/components/NewsCard";
 
 function BriefingContent() {
@@ -16,9 +16,21 @@ function BriefingContent() {
 
   const initialDistrict = searchParams.get("district") || user?.preferences?.home_district?.slug || "chittoor";
   const [districtSlug, setDistrictSlug] = useState(initialDistrict);
+  const [districts, setDistricts] = useState<LocationDetail[]>([]);
   const [brief, setBrief] = useState<DailyBriefing | null>(null);
   const [loading, setLoading] = useState(true);
   const [speaking, setSpeaking] = useState(false);
+
+  useEffect(() => {
+    apiFetch<LocationDetail[]>("/locations/states/andhra-pradesh/districts")
+      .then((list) => setDistricts(list.filter((d) => d.article_count > 0 || d.is_launch_region)))
+      .catch(() => {});
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -62,9 +74,15 @@ function BriefingContent() {
             onChange={(e) => setDistrictSlug(e.target.value)}
             className="rounded-md border border-[#d6d2c9] bg-white px-3 py-2 text-sm"
           >
-            <option value="chittoor">Chittoor (LGD 503)</option>
-            <option value="tirupati">Tirupati (LGD 752)</option>
-            <option value="annamayya">Annamayya (LGD 753)</option>
+            {districts.length > 0 ? (
+              districts.map((d) => (
+                <option key={d.id} value={d.slug}>
+                  {lang === "te" ? d.name_te || d.name : d.name} (LGD {d.lgd_code})
+                </option>
+              ))
+            ) : (
+              <option value={districtSlug}>{districtSlug}</option>
+            )}
           </select>
           <button
             type="button"

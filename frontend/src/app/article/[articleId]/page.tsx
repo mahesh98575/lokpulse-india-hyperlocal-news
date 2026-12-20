@@ -53,6 +53,12 @@ export default function ArticleDetailPage() {
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Article not found."))
       .finally(() => setLoading(false));
+
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, [params.articleId, lang]);
 
   const handleListen = async () => {
@@ -189,9 +195,9 @@ export default function ArticleDetailPage() {
         {article.event_id && (
           <div className="mt-5 rounded-lg border border-[#1e3a5f]/20 bg-[#1e3a5f]/5 px-4 py-3 flex items-center justify-between gap-4">
             <span className="text-xs font-medium text-[#1e3a5f]">
-              Part of a developing story timeline ("One Story, One Timeline")
+              Part of a developing story timeline (&ldquo;One Story, One Timeline&rdquo;)
             </span>
-            <Link href="/stories" className="text-xs font-semibold text-[#1e3a5f] underline">
+            <Link href={`/stories?story=${article.event_id}`} className="text-xs font-semibold text-[#1e3a5f] underline">
               View timeline
             </Link>
           </div>
@@ -231,9 +237,14 @@ export default function ArticleDetailPage() {
               <ShieldCheck className="h-5 w-5 text-[#1e3a5f]" />
               {t("trustlayer_title")}
             </h2>
-            <span className="text-xs text-[#6b7280]">
-              Independent sources tracked: <strong>{report.independent_source_count}</strong>
-            </span>
+            <div className="text-xs text-[#6b7280] flex flex-wrap items-center gap-3">
+              <span>
+                Independent sources tracked: <strong>{report.independent_source_count}</strong>
+              </span>
+              {report.verified_at && (
+                <span>Checked: {new Date(report.verified_at).toLocaleString()}</span>
+              )}
+            </div>
           </div>
           <p className="mt-2 text-xs text-[#4b5563]">{report.methodology_note}</p>
 
@@ -263,6 +274,35 @@ export default function ArticleDetailPage() {
                 );
               })}
             </div>
+          )}
+
+          {report.evidence.length > 0 && (
+            <div className="mt-4 pt-4 border-t border-[#efede8]">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#4b5563]">Supporting &amp; Contrasting Evidence</h3>
+              <ul className="mt-2 space-y-2">
+                {report.evidence.map((ev) => (
+                  <li key={ev.id} className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#374151] bg-[#faf9f6] rounded px-3 py-2 border border-[#efede8]">
+                    <div>
+                      <span className="font-semibold capitalize text-[#1e3a5f]">[{ev.stance}]</span>{" "}
+                      <span>{ev.source_name}</span>
+                      {ev.is_official && <span className="ml-1.5 rounded bg-emerald-50 border border-emerald-200 px-1 text-[10px] font-semibold text-emerald-800">Official</span>}
+                      <p className="text-[#6b7280] mt-0.5">{ev.excerpt}</p>
+                    </div>
+                    {ev.source_url && (
+                      <a href={ev.source_url} target="_blank" rel="noopener noreferrer" className="text-[#1e3a5f] underline shrink-0">
+                        Source ↗
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {report.conflicting_info && (
+            <p className="mt-4 rounded border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-orange-900">
+              <strong>Conflicting information:</strong> {report.conflicting_info}
+            </p>
           )}
 
           {report.unresolved_questions && (

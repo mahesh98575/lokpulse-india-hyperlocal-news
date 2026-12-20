@@ -1,5 +1,5 @@
 from datetime import datetime
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, TimestampMixin
@@ -52,7 +52,7 @@ class VerificationEvidence(Base, TimestampMixin):
     source_url: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     stance: Mapped[str] = mapped_column(String(24), default="supports", nullable=False)  # supports|contradicts|context
     excerpt: Mapped[str] = mapped_column(Text, nullable=False)
-    is_official: Mapped[bool] = mapped_column(Integer, default=0, nullable=False)
+    is_official: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
     report = relationship("VerificationReport", back_populates="evidence")
     claim = relationship("NewsClaim", back_populates="evidence")

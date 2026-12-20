@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.api.deps import get_optional_user
 from app.api.v1.serializers import serialize_article_card
@@ -41,9 +41,9 @@ def _base_published_query(db: Session):
     return (
         db.query(Article)
         .options(
-            joinedload(Article.translations),
-            joinedload(Article.images),
-            joinedload(Article.locations).joinedload(ArticleLocation.location),
+            selectinload(Article.translations),
+            selectinload(Article.images),
+            selectinload(Article.locations).joinedload(ArticleLocation.location),
             joinedload(Article.source),
         )
         .filter(Article.editorial_status == "published")

@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Clock, Check, Plus, MapPin } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useI18n } from "@/lib/i18n";
 import type { StorySummary, StoryTimeline } from "@/lib/types";
 
-export default function StoriesPage() {
+function StoriesContent() {
+  const searchParams = useSearchParams();
+  const targetStoryId = Number(searchParams.get("story") || 0) || null;
   const { user } = useAuth();
   const { lang, t } = useI18n();
   const [stories, setStories] = useState<StorySummary[]>([]);
@@ -19,8 +22,9 @@ export default function StoriesPage() {
     apiFetch<StorySummary[]>("/stories")
       .then((list) => {
         setStories(list);
-        if (list.length > 0) {
-          apiFetch<StoryTimeline>(`/stories/${list[0].id}?lang=${lang}`).then((tl) =>
+        const autoId = targetStoryId && list.some((s) => s.id === targetStoryId) ? targetStoryId : list[0]?.id;
+        if (autoId) {
+          apiFetch<StoryTimeline>(`/stories/${autoId}?lang=${lang}`).then((tl) =>
             setExpanded((prev) => ({ ...prev, [tl.id]: tl }))
           );
         }
@@ -30,7 +34,7 @@ export default function StoriesPage() {
 
   useEffect(() => {
     loadStories();
-  }, [lang, user]);
+  }, [lang, user, targetStoryId]);
 
   const toggleFollow = async (story: StorySummary) => {
     if (!user) return;
@@ -146,5 +150,13 @@ export default function StoriesPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function StoriesPage() {
+  return (
+    <Suspense fallback={<div className="mx-auto max-w-5xl px-4 py-12 text-sm text-[#6b7280]">Loading timelines...</div>}>
+      <StoriesContent />
+    </Suspense>
   );
 }

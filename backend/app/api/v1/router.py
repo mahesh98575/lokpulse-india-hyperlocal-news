@@ -9,6 +9,7 @@ from app.api.v1 import (
     issues,
     locations,
     news,
+    notifications,
     sources,
     stories,
     users,
@@ -25,6 +26,7 @@ api_router.include_router(stories.router)
 api_router.include_router(verification.router)
 api_router.include_router(bookmarks.router)
 api_router.include_router(audio.router)
+api_router.include_router(notifications.router)
 api_router.include_router(sources.router)
 api_router.include_router(editorial.router)
 api_router.include_router(issues.router)

@@ -2,7 +2,7 @@
 
 Schema managed by SQLAlchemy 2.0 ORM (`backend/app/models/`) and Alembic migrations (`backend/alembic/versions/`).
 
-## Core Tables (22 total)
+## Core Tables (23 application tables; 24 including `alembic_version`)
 
 1. **`users`** — Accounts, bcrypt password hashes, RBAC role (`reader|editor|admin`), onboarding status.
 2. **`user_preferences`** — Explicit home state/district/subdistrict FKs, preferred language (`en|te`), preferred categories, opt-in notification settings.

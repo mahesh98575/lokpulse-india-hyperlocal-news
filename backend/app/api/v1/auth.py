@@ -152,7 +152,11 @@ def logout(
         digest = hash_token(payload.refresh_token)
         row = (
             db.query(AuthToken)
-            .filter(AuthToken.token_hash == digest, AuthToken.user_id == current_user.id)
+            .filter(
+                AuthToken.token_hash == digest,
+                AuthToken.user_id == current_user.id,
+                AuthToken.token_type == "refresh",
+            )
             .first()
         )
         if row:

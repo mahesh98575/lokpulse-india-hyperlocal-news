@@ -57,11 +57,24 @@ def update_preferences(
         loc = db.query(Location).filter(Location.id == payload.home_district_id, Location.level == "district").first()
         if not loc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid home_district_id.")
+        if prefs.home_state_id and loc.parent_id != prefs.home_state_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Selected home_district_id does not belong to the selected home_state_id.",
+            )
         prefs.home_district_id = loc.id
     if payload.home_subdistrict_id is not None:
-        loc = db.query(Location).filter(Location.id == payload.home_subdistrict_id).first()
+        loc = db.query(Location).filter(
+            Location.id == payload.home_subdistrict_id,
+            Location.level.in_(["subdistrict", "town", "village"]),
+        ).first()
         if not loc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid home_subdistrict_id.")
+        if prefs.home_district_id and loc.parent_id != prefs.home_district_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Selected home_subdistrict_id does not belong to the selected home_district_id.",
+            )
         prefs.home_subdistrict_id = loc.id
     if payload.preferred_categories is not None:
         prefs.preferred_categories = list(dict.fromkeys([c.strip().lower() for c in payload.preferred_categories if c.strip()]))

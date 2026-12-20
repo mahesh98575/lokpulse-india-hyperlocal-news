@@ -8,11 +8,11 @@ Modular RSS/Atom ingestion engine with:
 - Copyright-safe storage (stores permitted metadata, concise summary, and original publisher link only)
 """
 
+import calendar
 import hashlib
 import logging
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
-from time import mktime
 from urllib.parse import urlparse
 from urllib.robotparser import RobotFileParser
 
@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.security import normalize_url, sanitize_untrusted_text, validate_safe_external_url
-from app.models.article import Article, ArticleLocation
+from app.models.article import Article, ArticleImage, ArticleLocation
 from app.models.location import Location
 from app.models.source import NewsSource
 from app.models.verification import EditorialReview, VerificationReport
@@ -38,11 +38,15 @@ def _check_robots_allowed(url: str, user_agent: str) -> bool:
         validate_safe_external_url(robots_url)
         with httpx.Client(timeout=5.0, follow_redirects=False) as client:
             resp = client.get(robots_url, headers={"User-Agent": user_agent})
+            if resp.status_code in (401, 403):
+                return False
             if resp.status_code != 200:
                 return True
             rp = RobotFileParser()
             rp.parse(resp.text.splitlines())
             return rp.can_fetch(user_agent, url)
+    except ValueError:
+        return False
     except Exception:
         return True
 
@@ -50,12 +54,12 @@ def _check_robots_allowed(url: str, user_agent: str) -> bool:
 def _parse_entry_date(entry: dict) -> datetime:
     if entry.get("published_parsed"):
         try:
-            return datetime.fromtimestamp(mktime(entry["published_parsed"]), tz=timezone.utc)
+            return datetime.fromtimestamp(calendar.timegm(entry["published_parsed"]), tz=timezone.utc)
         except Exception:
             pass
     if entry.get("updated_parsed"):
         try:
-            return datetime.fromtimestamp(mktime(entry["updated_parsed"]), tz=timezone.utc)
+            return datetime.fromtimestamp(calendar.timegm(entry["updated_parsed"]), tz=timezone.utc)
         except Exception:
             pass
     for field in ("published", "updated"):
@@ -121,7 +125,13 @@ def ingest_feed_xml(
                 f"Published by {source.name}. Read the full report at the original source."
             )
 
-        content_hash = hashlib.sha256(f"{raw_title}|{summary_text}".encode("utf-8")).hexdigest()
+        content_hash = hashlib.sha256(f"{raw_title.lower()}|{summary_text.lower()}".encode("utf-8")).hexdigest()
+        # Cross-URL duplicate detection (syndicated copies with identical headline + summary)
+        dup_by_hash = db.query(Article.id).filter(Article.content_hash == content_hash).first()
+        if dup_by_hash:
+            skipped += 1
+            continue
+
         published_at = _parse_entry_date(entry)
 
         # Run modular LangGraph-compatible pipeline
@@ -174,6 +184,22 @@ def ingest_feed_xml(
         db.add(article)
         db.flush()
 
+        # Record any image reference strictly gated as unverified_do_not_display until rights confirmed
+        media_items = entry.get("media_content") or entry.get("media_thumbnail") or []
+        if media_items and isinstance(media_items, list):
+            img_url = (media_items[0].get("url") or "").strip() if isinstance(media_items[0], dict) else ""
+            if img_url and urlparse(img_url).scheme.lower() in ("http", "https"):
+                db.add(
+                    ArticleImage(
+                        article_id=article.id,
+                        image_url=img_url[:1024],
+                        alt_text=raw_title[:280],
+                        attribution=source.name,
+                        license_status="unverified_do_not_display",
+                        is_primary=True,
+                    )
+                )
+
         for loc_match in state.get("matched_locations", []):
             db.add(
                 ArticleLocation(
@@ -223,6 +249,8 @@ def ingest_feed_xml(
 def fetch_source(db: Session, source: NewsSource) -> dict:
     """Fetch a registered RSS/Atom source safely with SSRF checks, caching headers, and retries."""
     settings = get_settings()
+    if not source.is_active:
+        return {"source_id": source.id, "source_name": source.name, "status": "inactive", "message": "Source is disabled."}
     if not source.feed_url:
         return {"source_id": source.id, "source_name": source.name, "status": "skipped", "message": "No feed_url configured."}
 

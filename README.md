@@ -69,7 +69,11 @@ npm run dev
 
 Open `http://localhost:3000`.
 
+For a local production build, `next.config.ts` uses `output: "standalone"` (used by `frontend/Dockerfile`). After `npm run build`, run `node .next/standalone/server.js` (with `public/` and `.next/static/` present inside `.next/standalone/`).
+
 ### 3. Full Stack with PostgreSQL + PostGIS + Redis + Celery (Docker Compose)
+
+> Note: `postgis/postgis:16-3.4` includes PostGIS but does not bundle `pgvector`. See `DEVELOPMENT_STATUS.md` and `docs/deployment.md` before enabling vector embeddings.
 
 ```bash
 cp .env.example .env
@@ -80,7 +84,7 @@ docker compose up --build
 
 ```bash
 cd backend
-.venv/bin/pytest -v
+.venv/bin/pytest -v   # Currently 10/10 passing on SQLite
 ```
 
 ```bash

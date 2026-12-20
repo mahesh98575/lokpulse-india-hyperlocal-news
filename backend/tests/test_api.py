@@ -251,3 +251,87 @@ def test_missing_resources_return_404(client):
     assert client.get("/api/v1/news/999999").status_code == 404
     assert client.get("/api/v1/locations/districts/nonexistent-district").status_code == 404
     assert client.get("/api/v1/stories/999999").status_code == 404
+
+
+def test_security_headers_and_production_secret_guard(client):
+    r = client.get("/api/v1/health")
+    assert r.headers.get("x-content-type-options") == "nosniff"
+    assert r.headers.get("x-frame-options") == "DENY"
+    assert r.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+
+    from app.core.config import Settings
+    bad_prod = Settings(environment="production", secret_key="dev-only-insecure-change-me-before-production-000000000000")
+    with pytest.raises(RuntimeError):
+        bad_prod.validate_runtime_security()
+
+
+def test_content_hash_dedup_across_different_urls(test_db):
+    src = test_db.query(NewsSource).filter(NewsSource.domain == "pib.gov.in").first()
+    rss_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><title>Mirror Feed</title>
+      <item>
+        <title>New horticulture training camp announced in Chittoor for mango growers</title>
+        <link>https://pib.gov.in/different-mirror-url-2026</link>
+        <description>Farmers in Chittoor district receive practical crop grading workshops.</description>
+        <pubDate>Sat, 19 Dec 2026 10:00:00 GMT</pubDate>
+      </item>
+    </channel></rss>"""
+    res = ingest_feed_xml(test_db, src, rss_xml)
+    assert res["created_articles"] == 0
+    assert res["skipped_duplicates"] == 1
+
+
+def test_lgd_hierarchy_validation_issues_moderation_and_notifications(client):
+    # Register reader
+    r = client.post(
+        "/api/v1/auth/register",
+        json={"email": "audit-reader@example.com", "full_name": "Audit Reader", "password": "StrongPassword!123"},
+    )
+    assert r.status_code == 201
+    reader_headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
+
+    states = client.get("/api/v1/locations/states").json()
+    ap = next(s for s in states if s["slug"] == "andhra-pradesh")
+    tn = next(s for s in states if s["slug"] == "tamil-nadu")
+    chittoor = next(d for d in client.get(f"/api/v1/locations/states/{ap['id']}/districts").json() if d["slug"] == "chittoor")
+
+    # Mismatched state (Tamil Nadu) + district (Chittoor) must fail with 400
+    bad_pref = client.patch(
+        "/api/v1/users/preferences",
+        headers=reader_headers,
+        json={"home_state_id": tn["id"], "home_district_id": chittoor["id"]},
+    )
+    assert bad_pref.status_code == 400
+
+    # Reader submits civic issue -> enters pending_moderation
+    iss = client.post(
+        "/api/v1/issues",
+        headers=reader_headers,
+        json={
+            "location_id": chittoor["id"],
+            "category": "water",
+            "title": "Demo audit water leak check",
+            "description": "Public junction pipe inspection requested for Ward 4.",
+        },
+    )
+    assert iss.status_code == 201
+    issue_id = iss.json()["id"]
+    assert iss.json()["status"] == "pending_moderation"
+
+    # Reader sees own issue, cannot list global pending moderation queue
+    assert len(client.get("/api/v1/issues/mine", headers=reader_headers).json()) == 1
+    assert client.get("/api/v1/issues/pending", headers=reader_headers).status_code == 403
+
+    # Editor sees pending issue and approves it
+    ed_login = client.post("/api/v1/auth/login", json={"email": "editor@lokpulse.example", "password": "ChangeMeInDev!2026"})
+    ed_headers = {"Authorization": f"Bearer {ed_login.json()['access_token']}"}
+    pending = client.get("/api/v1/issues/pending", headers=ed_headers).json()
+    assert any(i["id"] == issue_id for i in pending)
+    mod = client.post(f"/api/v1/issues/{issue_id}/moderate?new_status=open", headers=ed_headers)
+    assert mod.status_code == 200
+
+    # Notifications endpoint works cleanly (empty list for new user)
+    notif = client.get("/api/v1/notifications", headers=reader_headers)
+    assert notif.status_code == 200
+    assert notif.json() == []
+

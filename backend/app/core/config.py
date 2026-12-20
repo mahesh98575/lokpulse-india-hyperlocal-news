@@ -93,6 +93,18 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         return self.environment.lower() == "production"
 
+    def validate_runtime_security(self) -> None:
+        if not self.is_production:
+            return
+        if "dev-only-insecure" in self.secret_key or len(self.secret_key) < 32:
+            raise RuntimeError(
+                "Insecure SECRET_KEY configured in production. Set a cryptographically random SECRET_KEY (>=32 chars)."
+            )
+        if self.seed_demo_data:
+            raise RuntimeError("SEED_DEMO_DATA must be false in production.")
+        if self.bootstrap_admin_password == "ChangeMeInDev!2026":
+            raise RuntimeError("Change BOOTSTRAP_ADMIN_PASSWORD before running in production.")
+
 
 @lru_cache
 def get_settings() -> Settings:
