@@ -1,23 +1,18 @@
-PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+PROPRIETARY SOFTWARE LICENSE
 
-Copyright (c) 2026 [Your Name / Legal Entity Name]. All rights reserved.
+Copyright (c) 2026 [Tabdula Mahesh].
+All rights reserved.
 
-This license governs ONLY the original source code, architecture, documentation,
-and original UI/design assets authored specifically for this project ("the Software").
+This software, including its original source code, architecture, original documentation, and other original materials, is proprietary and confidential to the copyright owner, except for third-party materials identified separately.
 
-Third-party open-source libraries, AI models, geographical datasets, map tiles,
-news headlines, metadata, and external publisher content referenced or consumed
-by the Software remain the property of their respective owners and are governed
-by their own applicable licenses and terms. See THIRD_PARTY_NOTICES.md and
-docs/data-sources-and-licensing.md.
+No permission is granted to any person or organization to copy, reproduce, modify, distribute, publish, sublicense, sell, commercially exploit, or create derivative works from the proprietary materials without prior written permission from the copyright owner.
 
-Permission is NOT granted to copy, modify, merge, publish, distribute, sublicense,
-sell, or create derivative works of the Software, in whole or in part, without
-prior written permission from the copyright holder.
+Access to this repository, including public access through GitHub, does not constitute a license or grant of intellectual property rights.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+Third-party software, datasets, AI models, images, news content, and other external materials are not covered by this proprietary license and remain subject to their respective licenses, permissions, and terms of use.
+
+The copyright owner makes no warranties regarding the software unless separately agreed in writing.
+
+For licensing or permission inquiries, contact:
+
+[maheshtabjula@gmail.com]
